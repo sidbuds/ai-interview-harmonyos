@@ -184,12 +184,15 @@ export class HttpClient {
     const url = `${this.baseUrl}${path}`;
 
     try {
-      const file = fileIo.openSync(fileUri, fileIo.OpenMode.READ_ONLY);
-      const stat = fileIo.statSync(file.fd);
-      const readBuffer = new ArrayBuffer(stat.size);
-      fileIo.readSync(file.fd, readBuffer, { offset: 0, length: stat.size });
-      fileIo.closeSync(file);
-      const fileData = readBuffer;
+      let fileData: ArrayBuffer;
+      const file: fileIo.File = await fileIo.open(fileUri, fileIo.OpenMode.READ_ONLY);
+      try {
+        const stat: fileIo.Stat = await fileIo.stat(file.fd);
+        fileData = new ArrayBuffer(stat.size);
+        await fileIo.read(file.fd, fileData);
+      } finally {
+        await fileIo.close(file);
+      }
 
       const boundary = '----HarmonyOSBoundary' + Date.now();
       const header: Record<string, string> = {
